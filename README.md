@@ -1,50 +1,146 @@
-# Welcome to your Expo app 👋
+# FinoFino
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplicación móvil desarrollada con **Expo** y **React Native** para afinar guitarra, bajo, ukelele y violín. Usa `react-native-pitch-detector` (módulo nativo) para detectar la frecuencia desde el micrófono.
 
-## Get started
+---
 
-1. Install dependencies
+## Requisitos (resumido)
 
-   ```bash
-   npm install
-   ```
+- Node.js v18+
+- Expo CLI: `npm install -g expo-cli` (opcional, útil en desarrollo)
+- EAS CLI para builds en la nube: `npm install -g eas-cli`
+- JDK 17 (para builds Android locales)
+- Android SDK (instalado por Android Studio)
+- En iOS: Xcode (si compilás para iOS)
+- Cable USB + teléfono con Depuración USB (modo desarrollador) para pruebas locales
 
-2. Start the app
+---
 
-   ```bash
-   npx expo start
-   ```
+## Variables de entorno (Windows)
 
-In the output, you'll find options to open the app in a
+Configurar **exactamente** estas variables en las variables de entorno del sistema:
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+- `JAVA_HOME` → ruta al JDK 17, por ejemplo:
+  ```
+  C:\Program Files\Eclipse Adoptium\jdk-17.0.17.10-hotspot
+  ```
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+- `ANDROID_HOME` o `ANDROID_SDK_ROOT` → ruta al Android SDK, por ejemplo:
+  ```
+  C:\Users\<TU_USUARIO>\AppData\Local\Android\Sdk
+  ```
 
-## Get a fresh project
+- Añadir al `PATH` (agregar estas entradas):
+  ```
+  %ANDROID_HOME%\platform-tools
+  %ANDROID_HOME%\emulator
+  %ANDROID_HOME%\tools
+  %ANDROID_HOME%\tools\bin
+  %JAVA_HOME%\bin
+  ```
 
-When you're ready, run:
-
+Verificar en consola:
 ```bash
-npm run reset-project
+echo %JAVA_HOME%
+echo %ANDROID_HOME%
+adb --version
+java -version
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+---
 
-## Learn more
+## Dependencias nativas y permisos necesarios
 
-To learn more about developing your project with Expo, look at the following resources:
+`react-native-pitch-detector` es un módulo nativo. Para que funcione correctamente:
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+### 1) Instalar librerías
+```bash
+npm install react-native-pitch-detector
+npm install react-native-permissions@3
+```
 
-## Join the community
+Si estás en macOS/iOS:
+```bash
+npx pod-install
+```
 
-Join our community of developers creating universal apps.
+### 2) Permisos Android
+- En un proyecto **bare** o después de `expo prebuild` (carpeta `android/app/src/main/AndroidManifest.xml`) asegurate de tener:
+```xml
+<uses-permission android:name="android.permission.RECORD_AUDIO" />
+```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- Si estás en **Expo managed** y vas a usar `expo prebuild` o `EAS Build`, podés declarar permisos en `app.json` / `app.config.js`:
+```json
+"expo": {
+  "android": {
+    "permissions": ["RECORD_AUDIO"]
+  }
+}
+```
+
+### 3) iOS
+- En `Info.plist` (proyecto iOS), agregá:
+```xml
+<key>NSMicrophoneUsageDescription</key>
+<string>La app necesita acceder al micrófono para detectar el tono</string>
+```
+- En `package.json` (para Expo prebuild) agregar:
+```json
+"reactNativePermissionsIOS": ["Microphone"]
+```
+
+---
+
+## Dos formas de probar / distribuir
+
+### Opción A — **Subir a Expo (EAS Build)** — recomendado si no querés lidiar con SDKs locales
+1. Instalar EAS CLI:
+```bash
+npm install -g eas-cli
+```
+2. Login:
+```bash
+eas login
+```
+3. Configurar el proyecto:
+```bash
+eas build:configure
+```
+4. Subir build para Android (AAB o APK según profile):
+```bash
+eas build -p android --profile preview
+```
+- EAS compilará en la nube; al terminar te dará un enlace para descargar el `.apk`/`.aab`.  
+- Es la forma más sencilla para librerías nativas, porque la compilación cloud ya tiene NDK/CMake/NDK versioning controlado.
+
+### Opción B — **Compilar y probar localmente** (requiere SDK/JDK configurados)
+1. Instalar dependencias:
+```bash
+npm install
+```
+2. Prebuild (genera proyectos nativos):
+```bash
+npx expo prebuild
+```
+3. Asegurarte que:
+   - `JAVA_HOME`, `ANDROID_HOME`/`ANDROID_SDK_ROOT` estén configurados.
+   - `adb devices` muestre tu teléfono conectado.
+4. Ejecutar en el dispositivo:
+```bash
+npx expo run:android
+```
+- Este comando compilará y instalará la app en tu dispositivo. Si falla en la compilación (errores de C++/NDK), revisá versión de NDK y CMake en el SDK Manager (Android Studio).
+
+---
+
+## Notas específicas sobre `react-native-pitch-detector`
+
+Documentacion Oficial: [`react-native-pitch-detector`](https://1fabiopereira.github.io/react-native-pitch-detector/docs/usage)
+
+- Es un módulo nativo que expone: `start()`, `stop()`, `addListener()`, `removeListener()`.
+- **Recomendación**: usar **EAS Build** para obtener APKs con la configuración nativa correcta sin pelear con versiones de NDK/CMake.
+- Si compilás localmente y aparecen errores relacionados con `ndk`, `CMake` o símbolos indefinidos (`__cxa_throw`, etc.), es muy probable que:
+  - Falte la versión de NDK requerida por alguna dependencia.
+  - O que el proyecto requiere una configuración adicional en `android/gradle.properties` o `android/build.gradle`.
+- En caso de errores nativos, pegá el log de `gradlew` y te indico qué revisar (NDK versión, `packagingOptions`, `cxx` flags, etc.).
