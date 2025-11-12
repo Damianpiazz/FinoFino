@@ -2,6 +2,8 @@
 
 Aplicación móvil desarrollada con **Expo** y **React Native** para afinar guitarra, bajo, ukelele y violín. Usa `react-native-pitch-detector` (módulo nativo) para detectar la frecuencia desde el micrófono.
 
+> 💡 **Nota:** Esta aplicación fue desarrollada como trabajo práctico para la materia **Comunicación de Datos** de la **UTN**.
+
 ---
 
 ## Requisitos (resumido)
